@@ -6,6 +6,10 @@ A model-agnostic [skill](SKILL.md) for checking whether coding agents can still 
 
 ## Quick start
 
+[Claude Code](#claude-code) · [Codex CLI](#codex-cli)
+
+### Claude Code
+
 **1. Install once for [Claude Code](https://code.claude.com/docs/en/skills).** Run this in your terminal to make the skill available across projects.
 
 ```sh
@@ -40,7 +44,45 @@ Save a full report for later review.
 /codebase-health-audit Run a full audit and save the report under .audit/
 ```
 
-**Using another agent?** Attach [SKILL.md](SKILL.md) and ask it to “Follow SKILL.md and audit this project.” The skill requires no specific model, SDK, or pstack installation.
+### Codex CLI
+
+**1. Install once for [Codex CLI](https://developers.openai.com/codex/skills/).** Run this in your terminal to make the skill available across projects.
+
+```sh
+git clone https://github.com/henrykye/codebase-health-audit.git "$HOME/.agents/skills/codebase-health-audit"
+```
+
+**2. Open Codex CLI in the project you want to audit.** Paste this at the Codex CLI prompt.
+
+```text
+$codebase-health-audit
+```
+
+On the first run, Codex performs a full audit and reports its findings in chat. Once you have an approved baseline, the same command selects the appropriate scope.
+
+**3. Add a request when you want a specific scope.** Try any one of these examples.
+
+Check the latest commit for gaps in test coverage.
+
+```text
+$codebase-health-audit Audit the latest commit. What could break while the tests still pass?
+```
+
+Review changes since the last approved regular audit.
+
+```text
+$codebase-health-audit Audit changes since the last approved regular audit.
+```
+
+Save a full report for later review.
+
+```text
+$codebase-health-audit Run a full audit and save the report under .audit/
+```
+
+### Other agents
+
+Attach [SKILL.md](SKILL.md) and ask it to “Follow SKILL.md and audit this project.” The skill requires no specific model, SDK, or pstack installation.
 
 ## What a passing test can miss
 
