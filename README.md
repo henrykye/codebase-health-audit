@@ -155,7 +155,6 @@ Commit `.audit/` with the project. A committed baseline gives your team one shar
 | [assets/baseline-template.md](assets/baseline-template.md) | The fixed layout of `.audit/baseline.md`, so later audits can compare like with like |
 | [assets/report-template.md](assets/report-template.md) | The report layout and one worked finding from an invented project |
 | [agents/openai.yaml](agents/openai.yaml) | Codex setting that keeps the skill explicit-only |
-| [examples/unlock-threshold](examples/unlock-threshold) | A small project with the drift described above planted in it. Use it to try the audit or to check a change to the skill. Its README is the answer key, so show the agent only the project that `setup.sh` builds |
 
 ## Philosophy and attribution
 
