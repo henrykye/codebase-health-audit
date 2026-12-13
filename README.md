@@ -4,6 +4,44 @@ A model-agnostic [skill](SKILL.md) for checking whether coding agents can still 
 
 **Your codebase keeps changing after you write your agent instructions.** Run this audit occasionally to see where the code, the instructions, and the checks have drifted apart.
 
+## Quick start
+
+**1. Install once for [Claude Code](https://code.claude.com/docs/en/skills).** Run this in your terminal to make the skill available across projects.
+
+```sh
+git clone https://github.com/henrykye/codebase-health-audit.git "$HOME/.claude/skills/codebase-health-audit"
+```
+
+**2. Open Claude Code in the project you want to audit.** Paste this at the Claude Code prompt.
+
+```text
+/codebase-health-audit
+```
+
+On the first run, Claude performs a full audit and reports its findings in chat. Once you have an approved baseline, the same command selects the appropriate scope.
+
+**3. Add a request when you want a specific scope.** Try any one of these examples.
+
+Check the latest commit for gaps in test coverage.
+
+```text
+/codebase-health-audit Audit the latest commit. What could break while the tests still pass?
+```
+
+Review changes since the last approved regular audit.
+
+```text
+/codebase-health-audit Audit changes since the last approved regular audit.
+```
+
+Save a full report for later review.
+
+```text
+/codebase-health-audit Run a full audit and save the report under .audit/
+```
+
+**Using another agent?** Attach [SKILL.md](SKILL.md) and ask it to “Follow SKILL.md and audit this project.” The skill requires no specific model, SDK, or pstack installation.
+
 ## What a passing test can miss
 
 Imagine a feature that used to unlock after five records. The product now promises access after three. The implementation has changed, the verification guide still says five, and the only test checks that five records unlock the feature.
@@ -11,16 +49,6 @@ Imagine a feature that used to unlock after five records. The product now promis
 That test passes under both rules. A future agent following the guide could restore the old behavior and still get a green build.
 
 An audit should point to the conflicting evidence, identify the missing boundary cases, and recommend a check that distinguishes the two rules. Here, the feature should stay locked at two records and unlock at three. If the agent cannot run the app in isolation, the report should say which behavior remains unverified.
-
-## Quick start
-
-1. Download [SKILL.md](SKILL.md) and place it in your agent's skill directory under `codebase-health-audit/SKILL.md`. You can also attach the file directly to a coding agent with access to your project.
-2. Open the project you want to audit. Start with one workflow you know well or run a full audit to establish a baseline.
-3. Ask the agent to follow the file. For example, try this prompt.
-
-> Follow SKILL.md and run a focused audit of the export workflow. What could break while the current checks still pass? Show what you verified, what you could not run, and the smallest check that would catch each material failure.
-
-The skill is plain Markdown. It requires no specific model, SDK, or pstack installation. What an agent can verify depends on its access to source files, history, test commands, and an isolated runtime.
 
 ## When to run it
 
