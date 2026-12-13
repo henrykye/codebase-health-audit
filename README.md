@@ -140,7 +140,7 @@ For a first baseline, ask the agent to **run a full audit and save the report**.
 
 The report pairs findings with evidence, confidence, and a way to verify the proposed fix. It separates observed defects from untested hypotheses, compares measurements only when the conditions match, and proposes up to five independently verifiable changes.
 
-The audit treats your checkout as read-only. To run lint, builds, tests, and live workflows it creates a disposable copy of the audited commit outside the project, installs and executes there, and removes the copy afterwards. Where it cannot make a copy it inspects sources only and marks the affected checks blocked.
+The audit treats your checkout as read-only. To run lint, builds, tests, and live workflows it creates a disposable copy of the audited commit outside the project, installs and executes there, and removes the copy afterwards. It may copy an earlier commit as well, to run the same check against a past state. When history offers no such comparison it may make a small temporary change inside a copy to see whether the checks catch it, and the report says so. Where it cannot make a copy it inspects sources only and marks the affected checks blocked.
 
 It returns its report in chat and leaves implementation to a separate task. When requested, it saves a report under `.audit/`. It updates `.audit/baseline.md` only after explicit approval. Focused and incomplete audits leave the regular checkpoint in place so later reviews still cover intervening changes.
 
@@ -151,11 +151,11 @@ Commit `.audit/` with the project. A committed baseline gives your team one shar
 | Path | Purpose |
 | --- | --- |
 | [SKILL.md](SKILL.md) | The audit procedure |
-| [scripts/scope.sh](scripts/scope.sh) | Prints the scope record, the baseline checkpoints, and a suggested mode. It only reads |
+| [scripts/scope.sh](scripts/scope.sh) | Prints the scope record, including the worktrees that exist before the audit, the baseline checkpoints, and a suggested mode. It only reads |
 | [assets/baseline-template.md](assets/baseline-template.md) | The fixed layout of `.audit/baseline.md`, so later audits can compare like with like |
-| [assets/report-template.md](assets/report-template.md) | The report layout and one worked finding |
+| [assets/report-template.md](assets/report-template.md) | The report layout and one worked finding from an invented project |
 | [agents/openai.yaml](agents/openai.yaml) | Codex setting that keeps the skill explicit-only |
-| [examples/unlock-threshold](examples/unlock-threshold) | A small project with the drift described above planted in it. Use it to try the audit or to check a change to the skill |
+| [examples/unlock-threshold](examples/unlock-threshold) | A small project with the drift described above planted in it. Use it to try the audit or to check a change to the skill. Its README is the answer key, so show the agent only the project that `setup.sh` builds |
 
 ## Philosophy and attribution
 
