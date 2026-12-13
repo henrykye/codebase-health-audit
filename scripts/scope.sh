@@ -86,6 +86,7 @@ if [ "$dirty" -eq 0 ]; then
 else
   say "working_tree" "dirty; changed paths outside .audit/: $dirty"
 fi
+say "worktrees" "$(git worktree list --porcelain | grep -c '^worktree ')"
 
 if [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = true ]; then
   say "history" "shallow; older commits and ancestry may be unavailable"
