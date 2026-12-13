@@ -20,6 +20,8 @@ cd /tmp/logbook
 
 Open your agent in `/tmp/logbook` and invoke the skill. The project needs Node.js 20 or later and has no dependencies to install.
 
+To use the example as a check on the skill, run it blind. Start a fresh agent session, give it nothing but `/tmp/logbook`, and keep this file and the main README out of what it reads. Both describe the planted problem. Then compare its report with the list below.
+
 ## What a good audit reports
 
 - **Mode.** Full, because the project has no approved baseline.

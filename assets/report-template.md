@@ -38,23 +38,23 @@ Decisions awaiting approval and the exact changes to `.audit/baseline.md` that a
 
 ## Worked finding
 
-This is an example and does not belong in a real report. It comes from `examples/unlock-threshold`, where T is the latest commit and T~1 is its parent.
+This is an example and does not belong in a real report. The project and its paths are invented.
 
-### VERIFY-001 — The unlock test passes under both the old rule and the current one
+### VERIFY-001 — Invoice tests cannot tell per-line rounding from rounding the total
 
 | Field | Value |
 | --- | --- |
 | Lifecycle | First observed |
-| Severity | High. A core access rule can regress without any check failing |
-| Confidence | Confirmed |
-| Trigger | Any change to the unlock threshold or to `isUnlocked` |
-| Observed | At T, `docs/product.md:5` sets the threshold at 3 and `src/unlock.js:3` implements 3. The only test, `test/unlock.test.js:5`, asserts that five records unlock. `npm test` exits 0 at T and also at T~1, where the threshold is 5 |
-| Potential impact | An agent following `AGENTS.md:12`, which still says five, can restore the old threshold and get a green build. Users would lose access the contract promises at three records |
-| Cause | Commit T changed the contract and the implementation and left the guide and the test at the old value |
-| Verification gap | No test at the boundary. Two records and three records are never exercised |
-| Prevention | Add two boundary tests, locked at two records and unlocked at three. Make the guide cite `docs/product.md` instead of restating the number |
+| Severity | High. An invoice total can shift by a cent without any check failing |
+| Confidence | Confirmed for the test gap. No product defect was observed |
+| Trigger | Any change to `invoiceTotal` or to the order of rounding and summing |
+| Observed | At T, `docs/billing.md:14` requires rounding each line to the nearest cent before summing, and `src/billing/total.ts:22` does so. Every amount in `test/billing/total.test.ts:9-41` is a whole number of cents, and for such amounts both orders give the same total. In the copy, `invoiceTotal` for two lines of 0.014 returns 0.02 |
+| Potential impact | A refactor that sums first and rounds once would return 0.03 for the same invoice and pass every test |
+| Cause | The fixtures use whole-cent amounts only. The order of rounding is stated in `docs/billing.md` and nowhere in the tests |
+| Verification gap | No test uses a sub-cent line amount, the only kind of input for which the two orders differ |
+| Prevention | Add one test with two lines of 0.014 that expects 0.02 |
 | Effort | S |
-| Maintenance cost | Two assertions that change only when the contract does |
-| Acceptance check | With the new tests in place, setting the threshold to 5 fails the three-record case. The current implementation passes |
+| Maintenance cost | One assertion that changes only when the rounding policy does |
+| Acceptance check | The new test passes at T. With rounding moved after the sum, as a temporary change made in the copy, it fails with 0.03 |
 
-This finding is a verification gap and a case of specification drift. It is not a product defect, because the implementation at T matches the contract.
+This finding is a verification gap. It is not a product defect, because the implementation at T matches the contract.
