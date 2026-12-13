@@ -1,11 +1,12 @@
 ---
 name: codebase-health-audit
-description: Audit how reliably coding agents can understand, change, and verify a codebase. Use for quarterly full audits, weekly change reviews, focused module or regression investigations, and checks for verification drift or gaps in autonomous testing. Produce an evidence-based report, prioritized prevention proposals, and a proposed baseline update.
+description: Audit how reliably coding agents can understand, change, and verify a codebase. Use when the user asks for a codebase health audit, whether a quarterly full audit, a weekly review of changes since the last audit, or a focused audit of one module, incident, or commit range for verification drift and gaps in autonomous testing. Produce an evidence-based report, prioritized prevention proposals, and a proposed baseline update. Not for routine code review or debugging.
+disable-model-invocation: true
 ---
 
 # Codebase Health Audit
 
-Evaluate the engineering environment an agent inherits. Apply pstack's principles of proving behavior on the real artifact, fixing root causes, and encoding lessons in repeatable checks. No pstack installation is required.
+Evaluate the engineering environment an agent inherits. Prove behavior on the real artifact, trace failures to root causes, and encode lessons in repeatable checks.
 
 Answer four questions for each critical workflow.
 
@@ -16,42 +17,62 @@ Answer four questions for each critical workflow.
 
 ## 1. Preserve the project
 
-- Work read-only. Do not edit code, configuration, instructions, fixtures, snapshots, tests, or existing reports. Do not commit, open PRs, install dependencies, run migrations, deploy, or call production services.
-- Inspect scripts, hooks, and destinations before execution. Run checks that write caches, outputs, or test data only in a disposable environment isolated from the user's checkout and shared services. Use synthetic data. Clean up only resources created by this run.
-- If isolation or prerequisites are missing, continue with safe inspection. Mark affected checks blocked and describe what would enable them. Never treat an unrun check as a pass.
+- Treat the user's checkout as read-only. Do not edit code, configuration, instructions, fixtures, snapshots, tests, or existing reports. Do not install dependencies, build, or run migrations there. Do not commit, open PRs, deploy, or call production services.
+- Execute in a disposable copy. Create a detached copy of T outside the project, for example `git worktree add --detach "$COPY" "$T"` with `$COPY` under the system temp directory, or a local clone where worktrees are unavailable. Inside the copy, installing dependencies from the lockfile, building, and running checks are allowed. Keep ports, caches, and data stores local to the copy. Run migrations only against a data store this run created. Reach the network only for the package registries the project already uses. Use synthetic data. Leave untracked secrets such as `.env` out of the copy.
+- Inspect scripts, hooks, and destinations before execution, including install scripts and checkout hooks. Skip any step whose effects cannot be confined to the copy.
+- Clean up only resources created by this run. Remove the copy with `git worktree remove --force "$COPY"`, then confirm `git worktree list` and the user's `git status` match their state before the run.
+- If a copy cannot be created or prerequisites are missing, continue with safe inspection. Mark affected checks blocked and describe what would enable them. Never treat an unrun check as a pass.
 - Return the report in chat unless the user or project requests a saved report. The only permitted project writes are a new requested report and a separately approved baseline update under section 7.
 - Redact secrets and personal data from commands, logs, and evidence. Keep concise, reproducible observations.
 
 ## 2. Select the scope
 
-Record the repository, branch, target commit T (default HEAD), working-tree status, date, environment, and applicable instructions. Read `.audit/baseline.md`, previous reports, approved exceptions, and relevant design decisions if available. Separate explicitly requested local changes from committed results. Never attribute a dirty run to a clean commit.
+Run `scripts/scope.sh [T]` from this skill's directory with the project as the working directory. It only reads. It prints the scope record, the baseline checkpoints, the ancestry check, a suggested mode, and the changes since the regular checkpoint. If the script is unavailable, gather the same facts by hand as described below.
 
-Honor explicit scope and mode first. Otherwise apply the following order when invoked. Cadence is guidance only.
+Record the repository, branch, target commit T (default HEAD), working-tree status, date, environment, and applicable instructions. Read `.audit/baseline.md`, previous reports, approved exceptions, and relevant design decisions if available. Separate explicitly requested local changes from committed results. To execute requested local changes, apply them to the copy as a patch. Never attribute a dirty run to a clean commit. Changes confined to `.audit/` do not make a run dirty.
+
+The regular checkpoint is `last_regular_commit` in the baseline, the target of the last approved complete Full or Incremental audit. Honor explicit scope and mode first. Otherwise apply the following order when invoked. Cadence is guidance only.
 
 | Mode | Select when | Inspect |
 | --- | --- | --- |
 | Focused | A feature, incident, PR, module, verification concern, or custom range is specified | The requested behavior, its callers, contracts, dependencies, and checks |
-| Full | First run, missing approved baseline, unknown last full date, or last approved full audit predates the current calendar quarter | All major modules, critical workflows, and audit areas below |
-| Incremental | Routine weekly review within the same quarter | Changes since the last approved regular audit and their downstream effects |
+| Full | First run, missing approved baseline, unknown last full date, or last approved Full audit more than 90 days before the run date | All major modules, critical workflows, and audit areas below |
+| Incremental | Routine review within 90 days of the last approved Full audit | Changes since the regular checkpoint and their downstream effects |
 
-For incremental audits let B be the approved regular checkpoint. Confirm both commits exist and B is an ancestor of T. Use `git merge-base --is-ancestor "$B" "$T"`, `git diff --find-renames "$B" "$T"`, and `git log --oneline "$B..$T"`. Include deletions, moves, reverted work, shared contracts, and affected consumers. Separate text-only moves from behavioral changes.
+When an automatic run selects Full, say so and state the planned coverage before starting.
+
+For incremental audits let B be the regular checkpoint. Confirm both commits exist and B is an ancestor of T. Use `git merge-base --is-ancestor "$B" "$T"`, `git diff --find-renames "$B" "$T" -- . ':(exclude).audit'`, and `git log --oneline "$B..$T"`. Include deletions, moves, reverted work, shared contracts, and affected consumers. Separate text-only moves from behavioral changes.
 
 If comparison fails, switch an automatic run to Full and explain why. For an explicit range, report the missing history and inspect only the accessible scope. Never invent a substitute checkpoint. With no Git history, describe the snapshot and omit commit-based trends.
 
 Inventory major modules and critical flows before sampling. Prioritize consequence, change frequency, prior failures, and weak evidence. Report intended coverage, actual coverage, exclusions, and sampling limits. Mark material gaps in required coverage as partial.
 
+### Budget a Full audit
+
+A Full audit is complete when all of the following hold.
+
+- Every major module has been inspected in source.
+- Every area in section 3 except formal verification has an evidenced observation, or a stated search scope with nothing material found.
+- The three highest-priority critical workflows each have a live result or a named blocker under 4.2.
+
+Go deeper as budget allows. When time or context runs short, cut in this order: formal verification, live runs beyond the top three workflows, metric trends, then depth in lower-priority modules. Never cut the scope record, the evidence for a reported finding, or the list of what was cut. An audit below the minimum is partial and advances no checkpoint.
+
+If the agent can delegate, assign areas or modules to subagents under the same write boundaries. Give each the scope record, its own copy for anything it executes, and the finding format from section 6. Recheck every material claim before reporting it.
+
 ## 3. Trace the engineering system
 
 In Full mode examine every area. For narrower runs follow the impact of the change. Start with project-specific commands, contracts, and implementation examples.
 
-- **Architecture and discoverability.** Trace a representative change from entry point to persisted or observable result. Compare data access, API calls, state management, validation, error handling, configuration, and terminology across peers. Show where a new agent might copy a legacy path and where the preferred implementation lives. Distinguish approved standards, common practice, justified exceptions, and unexplained divergence.
-- **Domain and boundaries.** Find scattered business rules, ambiguous ownership, invalid states, and multiple sources of truth. Evaluate types, authoritative schemas, exhaustive handling, boundary validation, and pure business logic. Check compatibility obligations before proposing removal.
-- **Static checks.** Run available lint, type, build, dependency, and architecture checks where safe. Investigate suppressions, casts, TODOs, dead code, duplication, cycles, complexity, and high-churn modules as leads. Account for generated files, dynamic references, framework conventions, and legitimate retries. Counts alone do not establish defects.
-- **Runtime correctness.** Trace invariants, boundary values, ordering, concurrency, duplicate requests, transaction boundaries, partial failure, and recovery. Identify what would detect violations through contracts, constraints, assertions, logs, or alerts. Distinguish configured monitoring from observed operation.
-- **Feedback loop.** Compare local and CI checks, isolation, reproducibility, flakes, queue time, and time to the first actionable failure. Assess whether the failure message lets an agent reproduce and correct the problem. State any coverage lost by proposed shortcuts.
-- **Instructions and context.** Check README, AGENTS.md, rules, skills, prompts, and ADRs for conflicts, stale commands, and avoidable duplication. Preserve design rationale. Move recurring mechanical rules into checks where worthwhile. Keep judgment calls short and scoped. If guidance is absent, propose a minimal entry-point and verification guide. For uncertain changes, design a matched-task comparison with blind scoring of outcomes, retries, elapsed time, and measured token use where available.
-- **Failure history.** State the lookback window. Use fixes, reverts, issues, and test changes to identify candidate incidents. Confirm behavior from diffs and evidence. Trace each material failure to the earliest preventable cause, the missed check, and a regression safeguard. A commit title or missing test diff alone proves little.
-- **Formal verification.** During Full audits or on request, identify high-consequence properties poorly covered by examples. Specify the invariant, failure scenario, and model boundary before considering model checking, TLA+, Z3, or Lean. Prefer simpler sufficient checks. Verify that existing models still correspond to current code.
+Each area opens with a first probe. Do that probe before anything else in the area. Treat the remaining items as leads to follow where the evidence points, not as a checklist to fill.
+
+- **Architecture and discoverability.** Start by tracing one representative change from entry point to persisted or observable result. Compare data access, API calls, state management, validation, error handling, configuration, and terminology across peers. Show where a new agent might copy a legacy path and where the preferred implementation lives. Distinguish approved standards, common practice, justified exceptions, and unexplained divergence.
+- **Domain and boundaries.** Start with the business rule whose violation costs most and locate every place that implements it. Then look for scattered rules, ambiguous ownership, invalid states, and multiple sources of truth. Evaluate types, authoritative schemas, exhaustive handling, boundary validation, and pure business logic. Check compatibility obligations before proposing removal.
+- **Static checks.** Start by running the project's own lint, type, and build commands in the copy and record whether each passes on T. Then run available dependency and architecture checks. Investigate suppressions, casts, TODOs, dead code, duplication, cycles, complexity, and high-churn modules as leads. Account for generated files, dynamic references, framework conventions, and legitimate retries. Counts alone do not establish defects.
+- **Runtime correctness.** Start with the workflow where a silent wrong result costs most. Trace what happens on a duplicate request and on a failure midway. Then follow invariants, boundary values, ordering, concurrency, transaction boundaries, and recovery where the code suggests risk. Identify what would detect violations through contracts, constraints, assertions, logs, or alerts. Distinguish configured monitoring from observed operation.
+- **Feedback loop.** Start by measuring the time from a change to the first actionable failure, locally and in CI. Then compare local and CI checks, isolation, reproducibility, flakes, and queue time. Assess whether the failure message lets an agent reproduce and correct the problem. State any coverage lost by proposed shortcuts.
+- **Instructions and context.** Start by checking that each documented command exists and runs in the copy. Then check README, AGENTS.md, rules, skills, prompts, and ADRs for conflicts and avoidable duplication. Preserve design rationale. Move recurring mechanical rules into checks where worthwhile. Keep judgment calls short and scoped. If guidance is absent, propose a minimal entry-point and verification guide. For uncertain changes, design a matched-task comparison with blind scoring of outcomes, retries, elapsed time, and measured token use where available.
+- **Failure history.** State the lookback window. Start with reverts and fix commits in that window. Then use issues and test changes to identify further candidate incidents. Confirm behavior from diffs and evidence. Trace each material failure to the earliest preventable cause, the missed check, and a regression safeguard. A commit title or missing test diff alone proves little.
+- **Formal verification.** Examine this area only on request, or in a Full audit after the minimum in section 2 is met. Identify high-consequence properties poorly covered by examples. Specify the invariant, failure scenario, and model boundary before considering model checking, TLA+, Z3, or Lean. Prefer simpler sufficient checks. Verify that existing models still correspond to current code.
 
 ## 4. Audit the verification system
 
@@ -71,7 +92,7 @@ Read the project's verification skill and feature map if present. Otherwise reco
 
 Exercise the real UI, CLI, API, service, or library through the interface its consumer uses. Use the following sequence for each selected flow.
 
-1. **Launch** — Start an isolated instance or use a designated disposable environment.
+1. **Launch** — Start an isolated instance from the copy or use a designated disposable environment.
 2. **Doctor** — Confirm the revision, dependencies, seed state, readiness, and independent ports, profiles, or data stores. Check whether concurrent agents can interfere.
 3. **Drive** — Perform the workflow from a known state. Include a meaningful edge or failure case where safe.
 4. **Evidence** — Compare the user-visible outcome with the contract. Capture the relevant value, response, transcript, screenshot reference, or persisted state. A successful build or process exit alone cannot prove a feature works.
@@ -103,7 +124,7 @@ Describe the smallest reusable artifact, its inputs, command or interface, expec
 
 Assign stable IDs such as VERIFY-001. Group cases by behavior, rule, and root cause. Distinguish observation, inferred cause, and potential impact.
 
-- **Severity** — Critical for confirmed severe loss or failure of a core operation, High for substantial correctness or recurring regression risk, Medium for material maintenance or detection costs, Low only for consequential patterns.
+- **Severity** — Critical for confirmed severe loss or failure of a core operation, High for substantial correctness or recurring regression risk, Medium for material maintenance or detection costs, Low for a minor cost worth recording because it recurs or compounds. Omit cosmetic and preference-only issues.
 - **Confidence** — Confirmed by direct evidence, Probable with a specific missing check, or Hypothesis requiring investigation. A confirmed test gap does not establish a product defect.
 - **Lifecycle** — First observed when history is unknown, New when comparable evidence shows prior absence, Open for persistence, Resolved after an equivalent successful recheck, Recurred only after verified resolution, or Accepted exception with scope and rationale. Mark unchecked items Unverified while preserving their last known state. Renames and repeated observations are not independent incidents.
 
@@ -113,7 +134,7 @@ For each metric record source or command, revision, scope, tool and configuratio
 
 ## 6. Report and prioritize
 
-When saving, use `.audit/YYYY-MM-DD.md`. On collision append the mode and a sequence number. Do not overwrite prior reports. Use the user's language unless instructed otherwise.
+Follow the layout in [assets/report-template.md](assets/report-template.md), which ends with one worked finding. When saving, use `.audit/YYYY-MM-DD.md`. On collision append the mode and a sequence number. Do not overwrite prior reports. Use the user's language unless instructed otherwise.
 
 1. **Summary** — Mode, target, comparison point, coverage, blockers, and up to three material risks. State when no material issue was demonstrated.
 2. **Metrics** — Metric | Scope and conditions | Previous | Current | Delta | Evidence.
@@ -128,16 +149,20 @@ For two independent occurrences of the same cause, or one high-impact failure, e
 
 Treat `.audit/baseline.md` as approved state. Present a proposed change first. Write only after explicit human approval of the specific report and proposal. Recheck that the baseline has not advanced since the proposal. Reconcile conflicts before writing.
 
+Create the file from [assets/baseline-template.md](assets/baseline-template.md). Keep its front matter keys and section headings unchanged so later audits and `scripts/scope.sh` can read it.
+
+`.audit/` belongs in version control. A committed baseline gives the team one shared state and keeps the regular checkpoint an ancestor of later targets. The audit never commits. After an approved write, tell the user which files are uncommitted.
+
 Keep these fields distinct.
 
 | Field | Meaning |
 | --- | --- |
 | last_full_date, last_full_commit | Date and target of the last approved complete Full audit |
-| last_regular_date, last_regular_commit | Date and target of the last approved complete Full or Incremental audit |
+| last_regular_date, last_regular_commit | The regular checkpoint. Date and target of the last approved complete Full or Incremental audit |
 | conventions | Approved scope, canonical examples, rationale, enforcement |
 | exceptions | ID, scope, reason, approval date, review condition |
 | metrics | Value, definition, measurement date, revision, scope, configuration, source |
-| findings | ID, severity, confidence, lifecycle, first observation, last verification, evidence |
+| findings | ID, summary, severity, confidence, lifecycle, first observation, last verification, evidence |
 
 On approval, advance both checkpoints for a complete Full audit and only the regular checkpoint for a complete Incremental audit. Focused, partial, and unapproved runs advance neither. Record the audited T even if HEAD has moved. Preserve unmeasured values with their original dates, open findings, and approved exceptions. Never silently backdate a checkpoint or skip intervening changes.
 

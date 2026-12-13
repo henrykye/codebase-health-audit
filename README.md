@@ -89,7 +89,7 @@ $codebase-health-audit Run a full audit and save the report under .audit/
 
 ### Other agents
 
-Attach [SKILL.md](SKILL.md) and ask your agent to “Follow SKILL.md and audit this project.” The skill requires no specific model, SDK, or pstack installation.
+Clone this repository and ask your agent to “Follow SKILL.md in that folder and audit this project.” Attaching [SKILL.md](SKILL.md) alone also works. Without the bundled script and templates the agent gathers the same facts by hand. The skill requires no specific model, SDK, or pstack installation.
 
 ## Install with Git
 
@@ -119,12 +119,12 @@ An audit should point to the conflicting evidence, identify the missing boundary
 
 ## When to run it
 
-Choose a cadence that fits how often the project changes. The skill runs only when invoked.
+Choose a cadence that fits how often the project changes. The skill runs only when you invoke it by name. An audit is heavy, so Claude Code and Codex are both told not to start one on their own. To allow that, remove `disable-model-invocation` from [SKILL.md](SKILL.md) for Claude Code, or set `allow_implicit_invocation` to `true` in [agents/openai.yaml](agents/openai.yaml) for Codex.
 
 | Mode | Suggested timing | Scope |
 | --- | --- | --- |
-| Full | First run and once a quarter | Major modules, critical workflows, and the verification system |
-| Incremental | Weekly during active development | Changes since the last approved regular audit and their downstream effects |
+| Full | First run and about once a quarter. An automatic run selects Full when the last approved one is more than 90 days old | Major modules, critical workflows, and the verification system |
+| Incremental | Weekly during active development | Changes since the regular checkpoint, which is the last approved Full or Incremental audit, and their downstream effects |
 | Focused | After a refactor, repeated regression, or change of model | One feature, incident, module, or comparison range |
 
 For a first baseline, ask the agent to **run a full audit and save the report**. Review its proposed conventions, exceptions, and measurements before approving the baseline. For later reviews, ask it to **run the regular audit** and let it select the appropriate scope.
@@ -140,7 +140,22 @@ For a first baseline, ask the agent to **run a full audit and save the report**.
 
 The report pairs findings with evidence, confidence, and a way to verify the proposed fix. It separates observed defects from untested hypotheses, compares measurements only when the conditions match, and proposes up to five independently verifiable changes.
 
-The audit is read-only by default. It returns its report in chat and leaves implementation to a separate task. When requested, it saves a report under `.audit/`. It updates `.audit/baseline.md` only after explicit approval. Focused and incomplete audits leave the regular checkpoint in place so later reviews still cover intervening changes.
+The audit treats your checkout as read-only. To run lint, builds, tests, and live workflows it creates a disposable copy of the audited commit outside the project, installs and executes there, and removes the copy afterwards. Where it cannot make a copy it inspects sources only and marks the affected checks blocked.
+
+It returns its report in chat and leaves implementation to a separate task. When requested, it saves a report under `.audit/`. It updates `.audit/baseline.md` only after explicit approval. Focused and incomplete audits leave the regular checkpoint in place so later reviews still cover intervening changes.
+
+Commit `.audit/` with the project. A committed baseline gives your team one shared state and lets the next incremental audit find its checkpoint in the history. The audit writes the files and leaves the commit to you.
+
+## What ships with the skill
+
+| Path | Purpose |
+| --- | --- |
+| [SKILL.md](SKILL.md) | The audit procedure |
+| [scripts/scope.sh](scripts/scope.sh) | Prints the scope record, the baseline checkpoints, and a suggested mode. It only reads |
+| [assets/baseline-template.md](assets/baseline-template.md) | The fixed layout of `.audit/baseline.md`, so later audits can compare like with like |
+| [assets/report-template.md](assets/report-template.md) | The report layout and one worked finding |
+| [agents/openai.yaml](agents/openai.yaml) | Codex setting that keeps the skill explicit-only |
+| [examples/unlock-threshold](examples/unlock-threshold) | A small project with the drift described above planted in it. Use it to try the audit or to check a change to the skill |
 
 ## Philosophy and attribution
 

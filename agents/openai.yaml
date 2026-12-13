@@ -1,0 +1,4 @@
+# Read by Codex. Other agents ignore this file.
+# The audit is heavy, so it runs only when named explicitly with $codebase-health-audit.
+policy:
+  allow_implicit_invocation: false
