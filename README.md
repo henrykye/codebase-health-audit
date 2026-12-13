@@ -6,63 +6,52 @@ A model-agnostic [skill](SKILL.md) for checking whether coding agents can still 
 
 ## Quick start
 
-[Claude Code](#claude-code) · [Codex CLI](#codex-cli)
+### Install with npx
 
-### Claude Code
-
-**1. Install once for [Claude Code](https://code.claude.com/docs/en/skills).** Run this in your terminal to make the skill available across projects.
+Run this in your terminal from the project you want to audit.
 
 ```sh
-git clone https://github.com/henrykye/codebase-health-audit.git "$HOME/.claude/skills/codebase-health-audit"
+npx skills add henrykye/codebase-health-audit
 ```
 
-**2. Open Claude Code in the project you want to audit.** Paste this at the Claude Code prompt.
+To install for **both Claude Code and Codex CLI across all your projects**, use this command instead.
+
+```sh
+npx skills add henrykye/codebase-health-audit -g -a claude-code codex -y
+```
+
+Prefer a manual setup? See [Install with Git](#install-with-git).
+
+### Run your first audit
+
+Open your agent in the project you want to audit. Enter the command at the agent's prompt.
+
+#### Claude Code
 
 ```text
 /codebase-health-audit
 ```
 
-On the first run, Claude performs a full audit and reports its findings in chat. Once you have an approved baseline, the same command selects the appropriate scope.
-
-**3. Add a request when you want a specific scope.** Try any one of these examples.
-
-Check the latest commit for gaps in test coverage.
-
-```text
-/codebase-health-audit Audit the latest commit. What could break while the tests still pass?
-```
-
-Review changes since the last approved regular audit.
-
-```text
-/codebase-health-audit Audit changes since the last approved regular audit.
-```
-
-Save a full report for later review.
-
-```text
-/codebase-health-audit Run a full audit and save the report under .audit/
-```
-
-### Codex CLI
-
-**1. Install once for [Codex CLI](https://developers.openai.com/codex/skills/).** Run this in your terminal to make the skill available across projects.
-
-```sh
-git clone https://github.com/henrykye/codebase-health-audit.git "$HOME/.agents/skills/codebase-health-audit"
-```
-
-**2. Open Codex CLI in the project you want to audit.** Paste this at the Codex CLI prompt.
+#### Codex CLI
 
 ```text
 $codebase-health-audit
 ```
 
-On the first run, Codex performs a full audit and reports its findings in chat. Once you have an approved baseline, the same command selects the appropriate scope.
+The first run performs a full audit and reports findings in chat. Once you approve a baseline, the same command selects the appropriate scope.
 
-**3. Add a request when you want a specific scope.** Try any one of these examples.
+<details>
+<summary>More examples for Claude Code and Codex CLI</summary>
 
 Check the latest commit for gaps in test coverage.
+
+Claude Code
+
+```text
+/codebase-health-audit Audit the latest commit. What could break while the tests still pass?
+```
+
+Codex CLI
 
 ```text
 $codebase-health-audit Audit the latest commit. What could break while the tests still pass?
@@ -70,19 +59,55 @@ $codebase-health-audit Audit the latest commit. What could break while the tests
 
 Review changes since the last approved regular audit.
 
+Claude Code
+
+```text
+/codebase-health-audit Audit changes since the last approved regular audit.
+```
+
+Codex CLI
+
 ```text
 $codebase-health-audit Audit changes since the last approved regular audit.
 ```
 
 Save a full report for later review.
 
+Claude Code
+
+```text
+/codebase-health-audit Run a full audit and save the report under .audit/
+```
+
+Codex CLI
+
 ```text
 $codebase-health-audit Run a full audit and save the report under .audit/
 ```
 
+</details>
+
 ### Other agents
 
-Attach [SKILL.md](SKILL.md) and ask it to “Follow SKILL.md and audit this project.” The skill requires no specific model, SDK, or pstack installation.
+Attach [SKILL.md](SKILL.md) and ask your agent to “Follow SKILL.md and audit this project.” The skill requires no specific model, SDK, or pstack installation.
+
+## Install with Git
+
+If you prefer to manage the skill with Git, choose the command for your agent. Skip this step if you already installed it with `npx`.
+
+**[Claude Code](https://code.claude.com/docs/en/skills)**
+
+```sh
+git clone https://github.com/henrykye/codebase-health-audit.git "$HOME/.claude/skills/codebase-health-audit"
+```
+
+**[Codex CLI](https://developers.openai.com/codex/skills/)**
+
+```sh
+git clone https://github.com/henrykye/codebase-health-audit.git "$HOME/.agents/skills/codebase-health-audit"
+```
+
+Then [run your first audit](#run-your-first-audit).
 
 ## What a passing test can miss
 
